@@ -1,0 +1,11 @@
+{
+    "jsonrpc": "2.0",
+        "method": "initialize",
+        "params": {
+        "settings": {
+            "ada": {
+                "projectFile": "test.gpr"
+            }
+        }
+    }
+}
