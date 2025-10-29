@@ -9,7 +9,7 @@ import {
 let client: LanguageClient;
 
 export async function activate(context: vscode.ExtensionContext) {
-    // --- path to the Ada Language Server ---
+
     const config = vscode.workspace.getConfiguration('adaWriteReferences');
     const ada_config = vscode.workspace.getConfiguration('ada');
     const alsPath = config.get<string>('alsPath');
@@ -31,10 +31,9 @@ export async function activate(context: vscode.ExtensionContext) {
         return;
     }
 
-    // --- Server and Client Options ---
+    // Server and Client Options
     const serverOptions: ServerOptions = {
         command: alsPath,
-        //transport: TransportKind.stdio,
         args: ["--config", configFile],
         options:{
              shell: false
@@ -44,13 +43,9 @@ export async function activate(context: vscode.ExtensionContext) {
     const clientOptions: LanguageClientOptions = {
         documentSelector: [{ scheme: 'file', language: 'ada' }],
         initializationOptions: {
-            // The top-level key must be "ada".
+            // The key must be "ada" and the configurations matching the ada configurations schema
             ada: {
-                // The most critical setting is the project file.
                 projectFile: projectFile,
-                
-                // We can include other settings from the schema here with their
-                // default values if needed, but this is the minimum requirement.
                 scenarioVariables: {},
                 projectDiagnostics: true,
                 enableIndexing: true
@@ -58,7 +53,7 @@ export async function activate(context: vscode.ExtensionContext) {
         }
     };
 
-    // --- 3. Create and start the client ---
+    // Create and start the client
     client = new LanguageClient(
         'adaWriteReferencesClient',
         'Ada Write References Client',
@@ -75,7 +70,7 @@ export async function activate(context: vscode.ExtensionContext) {
         return; // Do not register commands if the client fails to start
     }
 
-    // --- 4. Register your command ---
+    // Register your command
     const disposable = vscode.commands.registerCommand('ada-write-references.find', findWriteReferences);
     context.subscriptions.push(disposable);
 
@@ -91,7 +86,7 @@ export function deactivate(): Thenable<void> | undefined {
 // A standard Location from the LSP
 import { Location } from 'vscode-languageserver-protocol';
 
-// Our custom Location object that includes the alsKind property
+// custom Location object that includes the alsKind property
 interface AdaLocation extends Location {
     alsKind: string; // e.g., "write", "read", "declaration", etc.
 }
@@ -116,19 +111,18 @@ async function findWriteReferences() {
     const params: ReferenceParams = {
         textDocument: { uri: document.uri.toString() },
         position: position,
-        // Let's include the declaration to get as much data as possible for debugging
         context: { includeDeclaration: true } 
     };
 
     try {
-        const results = await client.sendRequest<any[]>('textDocument/references', params); // <-- Use <any[]> for now
+        const results = await client.sendRequest<any[]>('textDocument/references', params); // Use <any[]> for now
 
         if (!results || results.length === 0) {
             vscode.window.showInformationMessage('Server returned no references.');
             return;
         }
 
-        console.log("RAW RESPONSE FROM SERVER:", JSON.stringify(results, null, 2));
+        console.log("--------- RAW RESPONSE FROM SERVER: ---------", JSON.stringify(results, null, 2));
 
         const writeReferences = results.filter(ref => 
             ref.alsKind && ref.alsKind.includes('write')
@@ -138,7 +132,7 @@ async function findWriteReferences() {
         console.log(`Found ${results.length} total references.`);
         console.log(`Found ${writeReferences.length} write references after filtering.`);
 
-        // display ALL references to confirm the rest of the code works
+        // display write references to confirm the rest of the code works
         const vsCodeLocations = writeReferences.map(ref => {
              const uri = vscode.Uri.parse(ref.uri);
              const range = new vscode.Range(ref.range.start.line, ref.range.start.character, ref.range.end.line, ref.range.end.character);
